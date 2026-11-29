@@ -39,7 +39,7 @@ def simulate(s0, v0, circuit, params, t_end=600.0, dt=0.1, algo="rk4"):
 
     S[0], V[0] = s0, v0
     collisions = []
-    s, v = np.array(s0, float), np.array(v0, float) #copies de l'état initial pour ne pas modifier les entrées
+    s, v = np.array(s0, float,copy=True), np.array(v0, float,copy=True) #copies de l'état initial pour ne pas modifier les entrées
 
     for k in range(K):
         s, v, a, impacts = step(s, v, dt, circuit, params, algo)

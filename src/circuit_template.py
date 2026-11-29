@@ -335,36 +335,36 @@ def saturation_acceleration(s,v,L,params):
 
 
 
-def collisions(s,v,L):
-    "retourne le teableau de (indice leader, vitesse relative à l'impacte )"
+def collisions(s, v, L):
+    """Retourne la liste de tuples (indice_suiveur, vitesse_impact)."""
+    g = gaps(s, L)
     impacts = []
-    for _ in range(len(v)):
-        fautifs = np.flatnonzero(gaps(s,L) < -1e-9) # < 1e-9 pour contrer les erreurs d'arrondie sinon on pourait avoir une collision compatbilisé plusieurs fois
-        if len(fautifs) == 0:
-            break
+    if not np.any(g < -1e-9):
+        return impacts
 
-        for n in fautifs: # on regarder pour chaque collision si ca n'a pas provoqué une collision en chaine
-            leader = n - 1
-            if n == 0:
-                s_leader = s[leader] + L
+    N = len(v)
 
-            else:
-                s_leader = s[leader]
+    start = int(np.argmax(np.cumsum(g))) # Point de départ garanti sans collision
 
-            if s_leader - s[n] - VEH_LENGTH < -1e-9:
-                impacts.append((n,v[n]-v[leader]))
-                s[n] = s_leader - VEH_LENGTH
-                v[n] = v[leader]
-            
+    for i in range(1, N):
+        n = (start + i) % N
+        leader = n - 1  # vaut -1 (donc N - 1) quand n == 0
+        s_leader = s[leader] + L if n == 0 else s[leader]
+
+        if s_leader - s[n] - VEH_LENGTH < -1e-9:
+            impacts.append((n, abs(v[n] - v[leader])))
+            s[n] = s_leader - VEH_LENGTH
+            v[n] = v[leader]
+
     return impacts
 
 
 
 
 def gaps(s,L,l=VEH_LENGTH):
-    "retourne le tableau des gaps entre les voiture"
+    "retourne le tableau des gaps entre les voiture. init_single_lane s'occupe de trier par ordre décroissant s"
     s_leader = np.roll(s,1) # Ici par exemple s_leader[0] correspond à la voiture devant s[0]
-    s_leader[0] += L # gemini m'a expliqué qu'il faut mettre ca pour bouclé l'anneau
+    s_leader[0] += L
     return s_leader - s -l # on retire l pour avoir la distance par choc avant à par choc arrière
 
 
@@ -375,45 +375,6 @@ def acceleration(gap,v,dv,params):
 
 
 
-
-def simulate(circuit, s0, v0, params, dt=0.1, t_end=600.0, t_w=300.0, algo="rk4", emergency=None):
-    s = np.array(s0,dtype=float,copy=True)
-    v = np.array(v0,dtype=float,copy=True)
-
-    
-    N = len(s)
-    n_step = int(round(t_end/dt))
-
-    t_hist = np.arange(n_step) * dt
-    s_hist = np.empty((n_step,N))
-    v_hist = np.empty((n_step,N))
-    a_hist = np.empty((n_step,N))
-    all_impacts = []
-
-
-    for i in range(n_step):
-
-        s,v,a,impacts = step(s,v,dt,circuit,params,algo)
-
-        t = i * dt
-        s_hist[i] = s
-        v_hist[i] = v
-        a_hist[i] = a
-
-        for idx, v_impact in impacts:
-            all_impacts.append((t,idx,v_impact))
-
-
-
-
-
-    return {"t": t_hist,
-        "s": s_hist,
-        "v": v_hist,
-        "a": a_hist,
-        "impacts": all_impacts,
-        "t_w": t_w,
-        "dt": dt,}
 
 
 
