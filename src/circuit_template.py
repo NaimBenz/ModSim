@@ -320,7 +320,8 @@ def step(s,v, dt, circuit, params, algo="rk4"):
     return new_s, new_v, a, impacts
 
 
-def saturation_acceleration(s,v,L,params):
+def saturation_acceleration(s,v,circuit,params):
+    L = circuit.L
     v = np.clip(v,0.0,V_LIM)
     g = gaps(s,L)
     delta_v = np.roll(v,1) -v # delta V = v_leader - v_n
