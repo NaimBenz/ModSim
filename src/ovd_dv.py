@@ -1,24 +1,27 @@
 import numpy as np
-from circuit_template import STRATEGIES, VEH_LENGTH
+from circuit_template import STRATEGIES, VEH_LENGTH, B_MAX
+
+EPS = 1e-6
 
 
 def equilibrium_values(L, N, p):
     v0 = p["v0"]
     hc = p["hc"]
     w = p["w"]
+    s0 = p["s0"]
 
     # Ecart homogène
     b = L / N - VEH_LENGTH
 
     # Vitesse optimale à l'équilibre
-    Vb = v0 / 2 * (np.tanh((b - hc) / w) + 1)
+    gap_eff = np.maximum(b - s0, 0.0)
+    Vb = v0 / 2 * (np.tanh((gap_eff - hc) / w) + np.tanh(hc / w))
 
-    # On tient compte du maximum à 0.1 dans ovd()
-    if Vb <= 0.1:
-        Vb = 0.1
-        Vpb = 0.0
+    # Preque null
+    if Vb <= EPS:
+        return b, 0.0, 0.0
     else:
-        Vpb = v0 / (2 * w) * (1 - np.tanh((b - hc) / w) ** 2)
+        Vpb = v0 / (2 * w) * (1 - np.tanh((b - hc - s0) / w) ** 2)
     return b, Vb, Vpb
 
 
@@ -48,17 +51,44 @@ def build_jacobian(lam: float, V: float, Vp: float, a: float, N: int):
 
 
 def ovd_dv(gap, v, dv, p):
-    """Optimal velocity difference"""
-    a, v0, hc, w, lam = p["a"], p["v0"], p["hc"], p["w"], p["lam"]
-    V = v0 / 2 * (np.tanh((gap - hc) / w) + 1)
-    V = np.maximum(V, 0.1)  # Éviter la division par 0
-    return (
-        a * (1 - (v / V) ** 2) + lam * dv
-    )  # J'ai ajouter la prise en compte de la vitesse relative au modele ovd
+    """Optimal velocity drag + dv"""
+    a, v0, w, lam, s0, hc = (p["a"], p["v0"], p["w"], p["lam"], p["s0"], p["hc"])
+    b_max = B_MAX
+
+    # Où s0 est la distance que la voiture laisse à l'arret
+    gap_eff = np.maximum(gap - s0, 0.0)
+    V = v0 / 2 * (np.tanh((gap_eff - hc) / w) + np.tanh(hc / w))
+
+    # Dans le cas de la division par 0, on remplace par 0
+    accel_ratio = np.divide(
+        v, V, out=np.zeros_like(np.asarray(v, dtype=float)), where=V > EPS
+    )
+
+    # Si la vitesse optimale est presque nulle et qu'on bouge encore, c'est un freinage d'urgence et on pile
+    # Si on ne bouge pas, alors on accélère pas
+    # Si la vitesse optimale n'est pas presque nulle, alors on utilise la formule ovd classique
+    a_ovd = np.where(V > EPS, a * (1 - accel_ratio**2), np.where(v > EPS, -b_max, 0.0))
+
+    accel_final = a_ovd + lam * dv
+    # Limitation de l'accélération et du freinage
+    accel_final = np.clip(accel_final, -b_max, a)
+
+    return accel_final
 
 
 STRATEGIES["ovd_dv"] = ovd_dv
 # Pour les valeurs de a, v0, hc, w, j'ai mis lam = 1.4 car le graphique montre que
 # la fonction est stable de 0.67 à 5 avec un lambda optimal en 4.5
 # TODO: A tester plusieurs valeur de lambda pour le rapport
-OVD_DV = {"strat": "ovd_dv", "a": 3.0, "v0": 30.0, "hc": 10.0, "w": 5.0, "lam": 1.4}
+
+# Remarque: après avoir rajouter + np.tanh(hc/w), v0 est un peu plus petit dans ovd
+OVD_DV = {
+    "strat": "ovd_dv",
+    "a": 3.0,
+    "b_max": -9.0,
+    "v0": 30.0,
+    "hc": 8.0,
+    "w": 5.0,
+    "lam": 1.4,
+    "s0": 2.0,
+}
