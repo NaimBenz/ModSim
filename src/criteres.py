@@ -2,7 +2,7 @@
 Toutes les fonctions prennet le dictionnaire renvoyé par simulate()."""
 
 import numpy as np
-from circuit_template import B_MAX
+from circuit_template import A_MAX, B_MAX, VEH_LENGTH
 
 def time_index(sim,t):
     """Numéro de la ligne de l'historique correspondant à l'instant t"""
@@ -29,3 +29,30 @@ def deceleration(sim, t_w):
     return {"D_max": dec.max(),
             "D_99": np.percentile(dec, 99),
             "frac_sat": np.mean(a <= -B_MAX+1e-6)}
+
+#Distance à l'équilibre E(t) et temps de convergence t_eps
+
+def gap_history(sim):
+    """Gaps de tous les véhicules à tous les instants"""
+    S = sim["s"]
+    S_leader = np.roll(S, 1, axis=1)# colonne n = position du véhivule n-1
+    S_leader[:, 0] += sim["L"] #fermeture de l'anneau
+    return S_leader - S - VEH_LENGTH
+
+def equilibrium_distance(sim):
+    """E(t): l'écart normalisé à l'éuilibre homogène.
+    L'accélération A[K] est celle appliquée entre t_k et t_k+1: on l'associe à t_k+1 pour l'évaluation de l'équilibre.
+    E est donc calculé aux instants t_1 à tK"""
+
+    N = sim["s"].shape[1] #nombre de véhicules
+    s_e = sim["L"] / N - VEH_LENGTH #gap à l'équilibre
+    gap = gap_history(sim)[1:]
+    v = sim["v"][1:]
+    a = sim["a"]
+    v_mean = v.mean(axis=1, keepdims=True) #vitesse moyenne à chaque instant
+
+    term_gap = ((gap - s_e) / s_e) ** 2
+    term_speed = ((v - v_mean) / np.maximum(v_mean, 1.0)) ** 2
+    term_acc = (a / A_MAX) ** 2
+    E = np.sqrt(np.mean(term_gap + term_speed + term_acc, axis=1)) #une valeur E par instant
+    return sim["t"][1:], E
