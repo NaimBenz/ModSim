@@ -292,19 +292,18 @@ def print_neighbours_table(veh, L):
 
 
 def step(s,v, dt, circuit, params, algo="rk4"):
-    L = circuit.L
 
 
     if algo == "euler":
-        ds,a = saturation_acceleration(s,v,L,params)
+        ds,a = saturation_acceleration(s,v,circuit,params)
         new_v = v + a * dt
         new_s = s + ds * dt
 
     elif algo == "rk4":
-        ks1 , kv1 = saturation_acceleration(s,v,L,params) # pente au début de l'interval dt
-        ks2 , kv2 = saturation_acceleration(s +dt/2 * ks1,v + dt/2 *kv1,L,params) # 1e pente au milieu de l'interval dt
-        ks3 , kv3 = saturation_acceleration(s +dt/2 * ks2,v +dt/2 *kv2,L,params)# 2e pente au milieu de l'interval dt
-        ks4 , kv4 = saturation_acceleration(s +dt * ks3,v + dt * kv3,L,params)# pente à la fin de l'interval dt
+        ks1 , kv1 = saturation_acceleration(s,v,circuit,params) # pente au début de l'interval dt
+        ks2 , kv2 = saturation_acceleration(s +dt/2 * ks1,v + dt/2 *kv1,circuit,params) # 1e pente au milieu de l'interval dt
+        ks3 , kv3 = saturation_acceleration(s +dt/2 * ks2,v +dt/2 *kv2,circuit,params)# 2e pente au milieu de l'interval dt
+        ks4 , kv4 = saturation_acceleration(s +dt * ks3,v + dt * kv3,circuit,params)# pente à la fin de l'interval dt
         new_s = s + dt/6 *(ks1+2*ks2+2*ks3+ks4) # calcule de la position en pondérant les différentes pentes 
         new_v = v + dt/6 *(kv1+2*kv2+2*kv3+kv4)# calcule de la vitesse en pondérant les différentes pentes 
     else:
@@ -313,7 +312,7 @@ def step(s,v, dt, circuit, params, algo="rk4"):
 
     new_v = np.clip(new_v,0.0,V_LIM)
     a = (new_v - v)/dt
-    impacts = collisions(new_s,new_v,L)
+    impacts = collisions(new_s,new_v,circuit.L)
 
 
 
