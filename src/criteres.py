@@ -56,3 +56,21 @@ def equilibrium_distance(sim):
     term_acc = (a / A_MAX) ** 2
     E = np.sqrt(np.mean(term_gap + term_speed + term_acc, axis=1)) #une valeur E par instant
     return sim["t"][1:], E
+
+def mean_equilibrium_distance(t, E, t_w):
+    """Moyenne de E(t) sur la fenetre de mesure [t_w à t_end]"""
+    return E[t >= t_w].mean() # garde uniquement les instants supérieurs à t_w et fait la moyenne
+
+def convergence_time(t, E, eps, t_start=0.0):
+    """Premier instant à partir duquel E restte < eps jusqu'a la fin.
+    t_start, on regarde qu'a partir de cet instant
+    Renvoie np.inf si E encore <= eps au dernier instant -> pas de convergence"""
+
+    window = (t >= t_start)#aussi une condition sur eps ?
+    t, E = t[window], E[window]
+    above = np.flatnonzero(E >= eps) # tous les indices où E >= eps
+    if len(above) == 0:
+        return t[0] # E < eps dès le début de la fenêtre
+    if above[-1] == len(E) - 1:
+        return np.inf #encore au dessus de eps à la fin de la fenêtre
+    return t[above[-1] + 1] #premier instant après le dernier au dessus de eps
