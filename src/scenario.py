@@ -1,5 +1,5 @@
 import numpy as np
-from circuit_template import make_stadium, VEH_LENGTH,V_LIM, STRATEGIES
+from circuit_template import make_stadium, VEH_LENGTH,V_LIM, STRATEGIES, B_MAX
 import strategies
 from simulation import simulate , init_single_lane
 from scipy.optimize import brentq
@@ -23,7 +23,14 @@ def s3(params : dict,algo : str ="rk4"):
     v0 = np.full(N,ve)
 
 
-    return simulate(s0,v0,circuit,params,algo=algo)
+    return simulate(s0,v0,circuit,params,algo=algo,perturbation=frainage_urgence)
+
+
+def frainage_urgence(t,a):
+    if 200 <= t < 203:
+        a = a.copy()
+        a[0] = -B_MAX
+    return a
 
 
 
