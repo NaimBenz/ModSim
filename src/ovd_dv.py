@@ -26,6 +26,9 @@ def equilibrium_values(L, N, p):
 
 
 def build_jacobian(lam: float, V: float, Vp: float, a: float, N: int):
+    if V <= EPS:
+        raise ValueError("V(b) = 0 : embouteillage à l'arrêt, pas de linéarisation")
+
     alpha = (2 * a * Vp) / V
     beta = (-2 * a) / V - lam
 
@@ -85,7 +88,6 @@ STRATEGIES["ovd_dv"] = ovd_dv
 OVD_DV = {
     "strat": "ovd_dv",
     "a": 3.0,
-    "b_max": -9.0,
     "v0": 30.0,
     "hc": 8.0,
     "w": 5.0,
