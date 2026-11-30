@@ -32,11 +32,11 @@ def runS2(params : dict, n_seed= 20, t_w = 300,algo ="rk4"):
         temp = {c:np.empty(n_seed)for c in crit}
         for seed in range(n_seed):
             sim = s2(params,N,circuit,seed,algo)
-            temp["Q"][seed] = flow(sim,t_w)
-            temp["C"][seed] = collision_stats(sim)["C"]
-            temp["D_99"][seed] = deceleration(sim,t_w)["D_99"]
+            temp["Q"][seed] = flow(sim,t_w) #Q
+            temp["C"][seed] = collision_stats(sim)["C"] #C
+            temp["D_99"][seed] = deceleration(sim,t_w)["D_99"] #D_99
             t,E = equilibrium_distance(sim)
-            temp["E"][seed] = mean_equilibrium_distance(t,E,t_w)
+            temp["E"][seed] = mean_equilibrium_distance(t,E,t_w) # E barre
 
         for c in crit:
             # on fait la moyenne pour chaque critere sur les 20 itération et on insert la moyenne dans la liste
@@ -45,6 +45,7 @@ def runS2(params : dict, n_seed= 20, t_w = 300,algo ="rk4"):
             res[c]["ic95"].append(t_crit * std / np.sqrt(n_seed))
 
 
+    # On transforme les liste python en liste numPy
     for c in crit:
         res[c]["expect"] = np.array(res[c]["expect"])
         res[c]["ic95"] = np.array(res[c]["ic95"])
