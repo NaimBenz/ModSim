@@ -291,7 +291,7 @@ def print_neighbours_table(veh, L):
     .background_gradient(subset=cols_gap, cmap="RdYlGn", vmin=0, vmax=60).set_caption("Voisins de chaque véhicule (gap = pare-chocs à pare-chocs)"))
 
 
-def step(s,v, dt, circuit, params,t,perturbation = None,algo="rk4"):
+def step(s,v, dt, circuit, params,t=0.0,perturbation = None,algo="rk4"):
 
 
     if algo == "euler":
@@ -301,9 +301,9 @@ def step(s,v, dt, circuit, params,t,perturbation = None,algo="rk4"):
 
     elif algo == "rk4":
         ks1 , kv1 = saturation_acceleration(s,v,circuit,params,t,perturbation) # pente au début de l'interval dt
-        ks2 , kv2 = saturation_acceleration(s +dt/2 * ks1,v + dt/2 *kv1,circuit,params,t + dt/2,perturbation) # 1e pente au milieu de l'interval dt
-        ks3 , kv3 = saturation_acceleration(s +dt/2 * ks2,v +dt/2 *kv2,circuit,params,t + dt/2,perturbation)# 2e pente au milieu de l'interval dt
-        ks4 , kv4 = saturation_acceleration(s +dt * ks3,v + dt * kv3,circuit,params,t+dt,perturbation)# pente à la fin de l'interval dt
+        ks2 , kv2 = saturation_acceleration(s +dt/2 * ks1,v + dt/2 *kv1,circuit,params,t,perturbation) # 1e pente au milieu de l'interval dt
+        ks3 , kv3 = saturation_acceleration(s +dt/2 * ks2,v +dt/2 *kv2,circuit,params,t,perturbation)# 2e pente au milieu de l'interval dt
+        ks4 , kv4 = saturation_acceleration(s +dt * ks3,v + dt * kv3,circuit,params,t,perturbation)# pente à la fin de l'interval dt
         new_s = s + dt/6 *(ks1+2*ks2+2*ks3+ks4) # calcule de la position en pondérant les différentes pentes 
         new_v = v + dt/6 *(kv1+2*kv2+2*kv3+kv4)# calcule de la vitesse en pondérant les différentes pentes 
     else:
@@ -319,7 +319,7 @@ def step(s,v, dt, circuit, params,t,perturbation = None,algo="rk4"):
     return new_s, new_v, a, impacts
 
 
-def saturation_acceleration(s,v,circuit,params,t,perturbation = None):
+def saturation_acceleration(s,v,circuit,params,t=0.0,perturbation = None):
     L = circuit.L
     v = np.clip(v,0.0,V_LIM)
     g = gaps(s,L)
