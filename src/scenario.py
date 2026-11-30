@@ -27,6 +27,7 @@ def s3(params : dict,algo : str ="rk4"):
 
 
 def frainage_urgence(t,a):
+    """Applique un frainage d'urgence sur la première voiture de la seconde 200 à 203"""
     if 200 -1e-9 <= t < 203 - 1e-9:
         a = a.copy()
         a[0] = -B_MAX
