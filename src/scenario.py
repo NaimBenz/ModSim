@@ -1,6 +1,6 @@
 import numpy as np
 from circuit_template import make_stadium, VEH_LENGTH,V_LIM, STRATEGIES, B_MAX
-from criteres import flow, collision_stats, deceleration, mean_equilibrium_distance, equilibrium_distance
+from criteres import (flow, collision_stats, deceleration, mean_equilibrium_distance, equilibrium_distance, time_index,convergence_time)
 from simulation import simulate , init_single_lane
 from scipy.optimize import brentq
 from scipy.stats import t as student_t
@@ -76,10 +76,40 @@ def s3(params : dict,algo : str ="rk4"):
 
 
 
-def runs3(params : dict, algo : str = "rk4"):
-    sim = s3(params,algo)
+def runS3(params: dict, t_w=200.0, t_fin_frein=203.0, eps_values=(0.1, 0.05, 0.01), algo: str = "rk4"):
+    sim = s3(params, algo)
+    col = collision_stats(sim)
+    dec = deceleration(sim, t_w)
+    Q = flow(sim, t_w)
 
-    return
+    # Décélération max issue de la stratégie seule (sans le freinage imposé à la voiture 0 sur [200, 203[)
+    k0 = time_index(sim, t_w)
+    k1 = time_index(sim, t_fin_frein)
+    a_no_break = sim["a"][k0:].copy()
+    # on met une acceleration nulle sur la partie où on freine pour pas que ce soit pris en compte
+    a_no_break[:k1 - k0, 0] = 0.0 
+    D_no_break = np.maximum(0.0, -a_no_break).max()
+
+    # Distance à l'équilibre et durée de retour à l'équilibre après t = 203 s
+    t, E = equilibrium_distance(sim)
+    E_moy = mean_equilibrium_distance(t, E, t_w)
+    t_retour = {
+        eps: convergence_time(t, E, eps, t_start=t_fin_frein - 1e-9) - t_fin_frein
+        for eps in eps_values
+    }
+
+    return {
+        "Q": Q,
+        "C": col["C"],
+        "dv_moy": col["dv_moy"],
+        "dv_max": col["dv_max"],
+        "D_max": dec["D_max"],
+        "D_max_no_break": D_no_break,
+        "D_99": dec["D_99"],
+        "frac_sat": dec["frac_sat"],
+        "E": E_moy,
+        "t_retour": t_retour,
+    }
 
 
 def frainage_urgence(t,a):
