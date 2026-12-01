@@ -1,9 +1,50 @@
 import numpy as np
-from circuit_template import make_stadium, VEH_LENGTH,V_LIM, STRATEGIES, B_MAX
+from circuit_template import make_circle, make_stadium, VEH_LENGTH,V_LIM, STRATEGIES, B_MAX
 from criteres import (flow, collision_stats, deceleration, mean_equilibrium_distance, equilibrium_distance, time_index,convergence_time)
 from simulation import simulate , init_single_lane
 from scipy.optimize import brentq
 from scipy.stats import t as student_t
+
+
+
+def s1(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
+    s0,v0 = init_single_lane(circuit,N,layout="uniform",seed=seed , jitter=1.0)
+    return simulate(s0,v0,circuit,params,algo=algo)
+
+def runS1(params : dict, n_seed =20, t_w = 300, algo="rk4"):
+    circuit = make_circle(230)
+    N = 22
+
+
+    crit = ("Q","C","D_99","E")
+    res = {c:{} for c in crit}
+    t_crit = student_t.ppf(0.975, df=n_seed - 1) if n_seed > 1 else 0.0 
+
+
+    temp = {c:np.empty(n_seed) for c in crit}
+    for seed in range(n_seed):
+        sim = s1(params,N,circuit,seed,algo)
+        temp["Q"][seed] = flow(sim,t_w)
+        temp["C"][seed] = collision_stats(sim)["C"]
+        temp["D_99"][seed] = deceleration(sim,t_w)["D_99"]
+        t , E = equilibrium_distance(sim)
+        temp["E"][seed] = mean_equilibrium_distance(t,E,t_w)
+
+
+
+    for c in crit:
+        res[c]["expect"] = temp[c].mean()
+        std = temp[c].std(ddof=1) if n_seed > 1 else 0.0
+        res[c]["ic95"] = t_crit * std / np.sqrt(n_seed)
+
+
+
+
+
+    return {"L": circuit.L, **res}
+
+
+
 
 
 def s2(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
