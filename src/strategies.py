@@ -86,3 +86,5 @@ CHAUFFEUR = {"strat": "chauffeur",
             #phase2: freinage doux
             "b_c": 1.5, # [m/s^2] freinage confortable maximale
             "margin": 1.0} # [m] marge de sécurité pour le plancher d'urgence
+
+#le fait de garder les meme parametres que l'IDM pour les parametres communs permet de comparer les deux stratégies avec les memes conditions initiales, et de voir l'effet des corrections du chauffeur sur le comportement du véhicule.
