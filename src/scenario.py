@@ -11,9 +11,12 @@ def s1(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
     s0,v0 = init_single_lane(circuit,N,layout="uniform",seed=seed , jitter=1.0)
     return simulate(s0,v0,circuit,params,algo=algo)
 
-def runS1(params : dict, n_seed =20, t_w = 300, algo="rk4"):
+def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
+    """ Lance autant de scenario N° 1 que de nombre de <seed> en utilisant la methode d'intégration <algo>
+    """
     circuit = make_circle(230)
     N = 22
+    n_seed = len(seeds)
 
 
     crit = ("Q","C","D_99","E")
@@ -22,13 +25,13 @@ def runS1(params : dict, n_seed =20, t_w = 300, algo="rk4"):
 
 
     temp = {c:np.empty(n_seed) for c in crit}
-    for seed in range(n_seed):
+    for i, seed in enumerate(seeds):
         sim = s1(params,N,circuit,seed,algo)
-        temp["Q"][seed] = flow(sim,t_w)
-        temp["C"][seed] = collision_stats(sim)["C"]
-        temp["D_99"][seed] = deceleration(sim,t_w)["D_99"]
+        temp["Q"][i] = flow(sim,t_w)
+        temp["C"][i] = collision_stats(sim)["C"]
+        temp["D_99"][i] = deceleration(sim,t_w)["D_99"]
         t , E = equilibrium_distance(sim)
-        temp["E"][seed] = mean_equilibrium_distance(t,E,t_w)
+        temp["E"][i] = mean_equilibrium_distance(t,E,t_w)
 
 
 
@@ -36,10 +39,6 @@ def runS1(params : dict, n_seed =20, t_w = 300, algo="rk4"):
         res[c]["expect"] = temp[c].mean()
         std = temp[c].std(ddof=1) if n_seed > 1 else 0.0
         res[c]["ic95"] = t_crit * std / np.sqrt(n_seed)
-
-
-
-
 
     return {"L": circuit.L, **res}
 
@@ -53,8 +52,9 @@ def s2(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
 
 
 
-def runS2(params : dict, n_seed= 20, t_w = 300,algo ="rk4"):
+def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4"):
     circuit = make_stadium()
+    n_seed = len(seeds)
 
     N_MIN = 10
     # Nombre de voiture quand le circuit est saturé (saturation = gap entre les voiture 2m)
@@ -71,13 +71,13 @@ def runS2(params : dict, n_seed= 20, t_w = 300,algo ="rk4"):
 
     for N in N_values:
         temp = {c:np.empty(n_seed)for c in crit}
-        for seed in range(n_seed):
+        for i , seed in enumerate(seeds):
             sim = s2(params,N,circuit,seed,algo)
-            temp["Q"][seed] = flow(sim,t_w) #Q
-            temp["C"][seed] = collision_stats(sim)["C"] #C
-            temp["D_99"][seed] = deceleration(sim,t_w)["D_99"] #D_99
+            temp["Q"][i] = flow(sim,t_w) #Q
+            temp["C"][i] = collision_stats(sim)["C"] #C
+            temp["D_99"][i] = deceleration(sim,t_w)["D_99"] #D_99
             t,E = equilibrium_distance(sim)
-            temp["E"][seed] = mean_equilibrium_distance(t,E,t_w) # E barre
+            temp["E"][i] = mean_equilibrium_distance(t,E,t_w) # E barre
 
         for c in crit:
             # on fait la moyenne pour chaque critere sur les 20 itération et on insert la moyenne dans la liste
