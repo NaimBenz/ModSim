@@ -64,21 +64,29 @@ def simuler(p, M, T=80.0, dt=0.05):
 
     for k in range(int(T / dt)):
         t = k * dt
-        al = np.array([m[4](t) for m in M])
-        al = np.where((vl <= 0) & (al < 0), 0.0, al)
-        a = np.clip(STRATEGIES[p["strat"]](s, v, vl - v, p), -B_MAX, A_MAX)
-        a = np.where((v <= 0) & (a < 0), 0.0, a)
-        if k > 0: jmax = np.maximum(jmax, np.abs(a - a_prev) / dt)
+        al = np.array([m[4](t) for m in M]) #accélération imposée du leader
+        al = np.where((vl <= 0) & (al < 0), 0.0, al) #leader ne peut pas reculer
+
+        a = np.clip(STRATEGIES[p["strat"]](s, v, vl - v, p), -B_MAX, A_MAX) #réaction du suiveur
+        a = np.where((v <= 0) & (a < 0), 0.0, a)# limites physiques: pas de vitesse négative
+
+        if k > 0: jmax = np.maximum(jmax, np.abs(a - a_prev) / dt) #jerk = variation d'accélération entre deux pas de temps
         a_prev = a
-        v_new = np.clip(v + a * dt, 0, V_LIM); vl_new = np.clip(vl + al * dt, 0, V_LIM)
-        s = s + (vl + vl_new) / 2 * dt - (v + v_new) / 2 * dt
+
+        #par euler explicite, pour mettre à jour les vitesses
+        v_new = np.clip(v + a * dt, 0, V_LIM); #nouvelle vitesse
+        vl_new = np.clip(vl + al * dt, 0, V_LIM)
+        s = s + (vl + vl_new) / 2 * dt - (v + v_new) / 2 * dt #nouvelle écart
         v, vl = v_new, vl_new
-        col |= s < 0; smin = np.minimum(smin, s); dmax = np.maximum(dmax, -a)
+
+        col |= s < 0 #colision ?
+        smin = np.minimum(smin, s) #écart le plus petit rencontré
+        dmax = np.maximum(dmax, -a) #freinage le plus fort subi
+
     typ = np.array([m[0] for m in M])
     sel = lambda x, T, op: op(x[typ == T]) if np.any(typ == T) else np.nan
     return {"collision": col.any(), "gap_min_A": sel(smin, "A", np.min), "gap_min_B": sel(smin, "B", np.min),
-            "D_A": sel(dmax, "A", np.max), "D_B": sel(dmax, "B", np.max), "D_C": sel(dmax, "C", np.max),
-            "J_B": sel(jmax, "B", np.max)}
+    "D_A": sel(dmax, "A", np.max), "D_B": sel(dmax, "B", np.max), "D_C": sel(dmax, "C", np.max),"J_B": sel(jmax, "B", np.max)}
 
 def stable_partout(p, s_grid=np.linspace(2.5, 100, 60)):
     """Pire valeur du critère de stabilité de file sur toutes les densités (> 0 : stable partout)."""
@@ -87,3 +95,30 @@ def stable_partout(p, s_grid=np.linspace(2.5, 100, 60)):
         _, fs, fv, fdv = derivees(p, s)
         out.append(fv**2 - 2 * fv * fdv - 2 * fs)
     return min(out)
+
+
+if __name__ == "__main__":
+    M = manoeuvres(IDM)
+    print("--- étape 1 : b") #choix de b
+    for b in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5):
+        print(f"b={b}: critère min (s_e de 2.5 à 100 m) = {stable_partout({**CHAUFFEUR, 'b': b}):+.4f}")
+        
+    print("\n--- détail A par densité")
+    for nom, p in (("IDM", IDM), ("Chauffeur actuel", CHAUFFEUR), ("Ch b=.5 margin=2", {**CHAUFFEUR, "b": .5, "margin": 2.0})):
+        for m in [x for x in M if x[0] == "A"]:
+            r = simuler(p, [m]); print(nom, "s_e=", m[1], "v=", round(m[2], 1), "Dmax=", round(float(r["D_A"]), 2), "gapmin=", round(float(r["gap_min_A"]), 2))
+    print("\nIDM      ", {k: round(float(v), 2) for k, v in simuler(IDM, M).items()})
+    print("Actuel   ", {k: round(float(v), 2) for k, v in simuler(CHAUFFEUR, M).items()})
+    print("\n--- étape 2 : effet d'UN paramètre à la fois (base : b=0.5, reste actuel)")
+    base = {**CHAUFFEUR, "b": 0.5}
+    grille = {"a_lift": (0.0, 0.3, 0.5, 0.8, 1.2), "b_lift": (0.1, 0.3, 1.0, 3.0), "b_c": (1.0, 1.5, 2.0, 3.0), "margin": (0.5, 1.0, 2.0, 3.0, 5.0)}
+    for k, vals in grille.items():
+        for x in vals:
+            r = simuler({**base, k: x}, M)
+            print(f"{k}={x}: " + " ".join(f"{a}={float(b):.2f}" for a, b in r.items()))
+
+    print("\n--- valeurs actuelles vs proposées")
+    propose = {**CHAUFFEUR, "b": 0.5, "margin": 2.0, "b_c": 1.5}
+    for nom, p in (("IDM", IDM), ("Actuel", CHAUFFEUR), ("Proposé", propose)):
+        print(f"{nom:8s} stabilité min = {stable_partout(p):+.4f}  ",
+              {k: round(float(v), 2) for k, v in simuler(p, M).items()})
