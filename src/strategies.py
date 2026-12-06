@@ -75,7 +75,8 @@ STRATEGIES["chauffeur"] = chauffeur
 
 CHAUFFEUR = {"strat": "chauffeur",
             "a": 1.0,  # [m/s^2]
-            "b": 1.0,  # décélération d'anticipation de l'IDM[m/s^2] (<1.5 : on freine plus tôt)
+            #"b": 1.0,  # décélération d'anticipation de l'IDM[m/s^2] (<1.5 : on freine plus tôt)
+            "b": .5, #d'après le banc d'essai, on freine plus tôt que l'IDM
             "v0": 30.0,  # [m/s]
             "s0": 2.0,  # [m]
             "T": 1.5, # [s]
