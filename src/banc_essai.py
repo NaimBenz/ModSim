@@ -96,7 +96,7 @@ def stable_partout(p, s_grid=np.linspace(2.5, 100, 60)):
         out.append(fv**2 - 2 * fv * fdv - 2 * fs)
     return min(out)
 
-
+#aide de l'ia pour m'aider à la conception de ce bloc de tests
 if __name__ == "__main__":
     M = manoeuvres(IDM)
     print("--- étape 1 : b") #choix de b
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     print("\nIDM      ", {k: round(float(v), 2) for k, v in simuler(IDM, M).items()})
     print("Actuel   ", {k: round(float(v), 2) for k, v in simuler(CHAUFFEUR, M).items()})
     print("\n--- étape 2 : effet d'UN paramètre à la fois (base : b=0.5, reste actuel)")
-    base = {**CHAUFFEUR, "b": 0.5}
+    base = {**CHAUFFEUR, "b": 0.5, "margin": 2.0}
     grille = {"a_lift": (0.0, 0.3, 0.5, 0.8, 1.2), "b_lift": (0.1, 0.3, 1.0, 3.0), "b_c": (1.0, 1.5, 2.0, 3.0), "margin": (0.5, 1.0, 2.0, 3.0, 5.0)}
     for k, vals in grille.items():
         for x in vals:

@@ -84,7 +84,9 @@ CHAUFFEUR = {"strat": "chauffeur",
             "a_lift": 0.5, # [m/s^2] combien on ralentit, c'est une décélération appliquée à la voiture
             "b_lift": 0.3, # [m/s^2] à partir de quand on lève le pied, c'est un seuil de sensibilité
             #phase2: freinage doux
-            "b_c": 1.5, # [m/s^2] freinage confortable maximale
-            "margin": 1.0} # [m] marge de sécurité pour le plancher d'urgence
+            #"b_c": 1.5, # [m/s^2] freinage confortable maximale
+            "b_c": 3.0, # [m/s^2] après les test sur le banc d'essai
+            #"margin": 1.0} # [m] marge de sécurité pour le plancher d'urgence
+            "margin": 2.0} # [m] d'après les tests sur le banc d'essai
 
 #le fait de garder les meme parametres que l'IDM pour les parametres communs permet de comparer les deux stratégies avec les memes conditions initiales, et de voir l'effet des corrections du chauffeur sur le comportement du véhicule.
