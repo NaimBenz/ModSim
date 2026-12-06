@@ -20,7 +20,7 @@ def init_single_lane(circuit, N, layout="uniform", seed=0, jitter=0.0):
     return s, v
 
 
-def simulate(s0, v0, circuit, params, t_end=600.0, dt=0.1, algo="rk4"):
+def simulate(s0, v0, circuit, params, t_end=600.0, dt=0.1, algo="rk4",perturbation = None):
     """Simule de t=0 à t_end et enregistre tout l'hisorique.
     Renvoie un dictionnaire:
     - t: vecteur des temps
@@ -42,7 +42,7 @@ def simulate(s0, v0, circuit, params, t_end=600.0, dt=0.1, algo="rk4"):
     s, v = np.array(s0, float,copy=True), np.array(v0, float,copy=True) #copies de l'état initial pour ne pas modifier les entrées
 
     for k in range(K):
-        s, v, a, impacts = step(s, v, dt, circuit, params, algo)
+        s, v, a, impacts = step(s, v, dt, circuit, params,k*dt,perturbation ,algo)
         S[k+1], V[k+1], A[k] = s, v, a #historique complet
         for n, dv in impacts:
             collisions.append(((k+1)*dt, n, dv))
