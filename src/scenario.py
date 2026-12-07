@@ -19,7 +19,7 @@ def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
     n_seed = len(seeds)
 
 
-    crit = ("Q","C","D_99","E")
+    crit = ("Q","C","dv_moy","dv_max","D_99","frac_sat","D_max","E")
     res = {c:{} for c in crit}
     t_crit = student_t.ppf(0.975, df=n_seed - 1) if n_seed > 1 else 0.0 
 
@@ -28,17 +28,33 @@ def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
     for i, seed in enumerate(seeds):
         sim = s1(params,N,circuit,seed,algo)
         temp["Q"][i] = flow(sim,t_w)
-        temp["C"][i] = collision_stats(sim)["C"]
-        temp["D_99"][i] = deceleration(sim,t_w)["D_99"]
+        col = collision_stats(sim)
+        temp["C"][i] = col["C"]
+        temp["dv_moy"][i] = col["dv_moy"]
+        temp["dv_max"][i] = col["dv_max"]
+        dec = deceleration(sim,t_w)
+        temp["D_99"][i] = dec["D_99"]
+        temp["D_max"][i] = dec["D_max"]
+        temp["frac_sat"][i] = dec["frac_sat"]
         t , E = equilibrium_distance(sim)
         temp["E"][i] = mean_equilibrium_distance(t,E,t_w)
 
 
 
     for c in crit:
-        res[c]["expect"] = temp[c].mean()
-        std = temp[c].std(ddof=1) if n_seed > 1 else 0.0
-        res[c]["ic95"] = t_crit * std / np.sqrt(n_seed)
+        # on évite de prendre en compte les simmulation où il n'y a pas de collision pour dv_moy et dv_max 
+        # par exemple pour éviter que sa fausse la moyenne des vitesses relative à l'impacte (car dv_moy sera = 0 dans es cas) 
+        if c == "dv_moy" or c == "dv_max":
+            # on fais une liste de tous les dv_moy ou dv_max des simulations qui ont au moins une collision
+            vals = temp[c][temp["C"] > 0] 
+            res[c]["expect"] = vals.mean() if len(vals) > 0 else 0.0
+            std = vals.std(ddof=1) if len(vals) > 1 else 0.0
+            t_c = student_t.ppf(0.975, df=len(vals) - 1) if len(vals) > 1 else 0.0
+            res[c]["ic95"] = t_c * std / np.sqrt(len(vals)) if len(vals) > 1 else 0.0
+        else:
+            res[c]["expect"] = temp[c].mean()
+            std = temp[c].std(ddof=1) if n_seed > 1 else 0.0
+            res[c]["ic95"] = t_crit * std / np.sqrt(n_seed)
 
     return {"L": circuit.L, **res}
 
