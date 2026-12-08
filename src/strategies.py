@@ -34,3 +34,60 @@ IDM = {"strat": "idm",
        "s0": 2.0,  # [m]
        "T": 1.5, # [s]
        "delta": 4}  # [s]
+
+
+#---
+#Outil de décélération nécessaire pour éviter la collision (DRAC)
+#---
+
+def drac(gap, dv, margin=0.0):
+    """Décélération minimale [m/s^2] pour annuler la vitesse relative avant de toucher le leader, en supposant que le leader garde sa vitesse: drac = dv^2 / (2 * (gap-margin))
+    Si dv < 0, on se rapproche, 0 sinon
+    -> C'est laformule du MRUA v^2 = 2*a*d appliquée à la vitesse relative."""
+    d = np.maximum(gap - margin, 0.1)  # évite la division par 0
+    return np.where(dv < 0.0, dv**2 / (2.0 * d), 0.0)#un simple if planterai, car gap et dv sont des tableaux, donc on utilise np.where pour faire un if vectorisé
+
+#---
+# Stratégie "Chauffeur" : minimiser les freinages brusques
+#Inspirée du profil en deux temps d'un chauffeur professionel (Horn et al., 2024)University of Leeds
+# et de la structure de la saturation en tanh de l'enhanced IDM (Kesting, Treiber, Helbing, 2010)
+#---
+def chauffeur(gap, v, dv, p):
+    """IDM + 3 corrections:
+    1. lever le pied quand l'approche devient sérieuse ( palier -a_lift)
+    2. comprimer le freinageautour de b_c (tanh)
+    3. plancher d'urgence: freier au moins de DRAC quand le danger est grand"""
+
+    a = idm(gap, v, dv, p) # point de départ: IDM
+
+    #1. lever le pied (phase 1 du chauffeur)
+    w = np.tanh(drac(gap, dv)/p["b_lift"]) #0 pas de danger, 1 danger imminent
+    a = (1.0 - w) * a + w * np.minimum(a, -p["a_lift"]) #np.minimum c'est le comportement du pied levé, si l'idm veut freiner plus fort on le laisse faire
+
+    #2. Freinage doux (phase 2 du chauffeur)
+    a = np.where(a<0.0, -p["b_c"] * np.tanh(-a/p["b_c"]), a) #on ne touche pas aux accélérations positives, mais on comprime les freinages autour de b_c
+
+    #3. plancher d'urgence (ajout de sécurité)
+    d = drac(gap, dv, p["margin"]) #le plancher force un freinage d'au moins drac si le danger est grand, sans ceci le freinage serait plafonné à b_c
+    return np.minimum(a, p["b_c"] * np.exp(-d / p["b_c"]) - d)
+
+STRATEGIES["chauffeur"] = chauffeur
+
+CHAUFFEUR = {"strat": "chauffeur",
+            "a": 1.0,  # [m/s^2]
+            #"b": 1.0,  # décélération d'anticipation de l'IDM[m/s^2] (<1.5 : on freine plus tôt)
+            "b": .5, #d'après le banc d'essai, on freine plus tôt que l'IDM
+            "v0": 30.0,  # [m/s]
+            "s0": 2.0,  # [m]
+            "T": 1.5, # [s]
+            "delta": 4,  # [s]
+            #phase1: lever le pied
+            "a_lift": 0.5, # [m/s^2] combien on ralentit, c'est une décélération appliquée à la voiture
+            "b_lift": 0.3, # [m/s^2] à partir de quand on lève le pied, c'est un seuil de sensibilité
+            #phase2: freinage doux
+            #"b_c": 1.5, # [m/s^2] freinage confortable maximale
+            "b_c": 3.0, # [m/s^2] après les test sur le banc d'essai
+            #"margin": 1.0} # [m] marge de sécurité pour le plancher d'urgence
+            "margin": 2.0} # [m] d'après les tests sur le banc d'essai
+
+#le fait de garder les meme parametres que l'IDM pour les parametres communs permet de comparer les deux stratégies avec les memes conditions initiales, et de voir l'effet des corrections du chauffeur sur le comportement du véhicule.
