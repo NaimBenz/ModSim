@@ -80,11 +80,7 @@ def ovd_dv(gap, v, dv, p):
 
 
 STRATEGIES["ovd_dv"] = ovd_dv
-# Pour les valeurs de a, v0, hc, w, j'ai mis lam = 1.4 car le graphique montre que
-# la fonction est stable de 0.67 à 5 avec un lambda optimal en 4.5
-# TODO: A tester plusieurs valeur de lambda pour le rapport
-
-# Remarque: après avoir rajouter + np.tanh(hc/w), v0 est un peu plus petit dans ovd
+# Remarque: après avoir ajouté + np.tanh(hc/w), v0 est un peu plus petit dans ovd
 OVD_DV = {
     "strat": "ovd_dv",
     "a": 3.0,
