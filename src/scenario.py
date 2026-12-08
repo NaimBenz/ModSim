@@ -21,7 +21,8 @@ def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
 
     crit = ("Q","C","dv_moy","dv_max","D_99","frac_sat","D_max","E")
     res = {c:{} for c in crit}
-    t_crit = student_t.ppf(0.975, df=n_seed - 1) if n_seed > 1 else 0.0 
+    # On utilise une loi de student car n est petit
+    t_crit = student_t.ppf(0.975, df=n_seed - 1) if n_seed > 1 else 0.0  
 
 
     temp = {c:np.empty(n_seed) for c in crit}
@@ -83,6 +84,7 @@ def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4"):
     #expect : moyenne des criteres
     #ic95 : interval de confiance 95%
     res = {c: {"ic95":[],"expect":[]} for c in crit}
+    # On utilise une loi de student car n est petit
     t_crit = student_t.ppf(0.975, df=n_seed - 1) if n_seed > 1 else 0.0 
 
     for N in N_values:
@@ -116,7 +118,7 @@ def equilibre(L,N,l,params):
         s_e : float 
         v_e : float"""
     se = (L/N)-l
-    ve = brentq(lambda v :STRATEGIES[params["strat"]](se,v,0,params),0.0,V_LIM,())
+    ve = brentq(lambda v :STRATEGIES[params["strat"]](se,v,0,params),0.0,V_LIM,()) #rappel : brentq cherche la racine entre les 2 bornes
 
     return se,ve
 
