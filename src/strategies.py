@@ -91,3 +91,23 @@ CHAUFFEUR = {"strat": "chauffeur",
             "margin": 2.0} # [m] d'après les tests sur le banc d'essai
 
 #le fait de garder les meme parametres que l'IDM pour les parametres communs permet de comparer les deux stratégies avec les memes conditions initiales, et de voir l'effet des corrections du chauffeur sur le comportement du véhicule.
+
+#---
+#Stratégie de conduite serre: on aimerait que les véhicules se suivent de près, mais sans collision. On peut utiliser un IDM avec un temps inter-véhiculaire plus petit (T) et une distance minimale à l'arrêt plus petite (s0).
+#---
+def serre(gap, v, dv, p):
+    """IDM serré + garde-fou: si la décélération nécessaire pour s'arrêter avant la distance de réaction (s0 + tau_r * v) dépasse le seuil, on freine au moins de DRAC"""
+    a = idm(gap, v, dv, p)
+    d = drac(gap, dv, p["s0"] + p["tau_r"] * v) #marge qui grandit avec la vitesse
+    return np.where(d > p["seuil"], np.minimum(a, -d), a) #si le danger est grand, on freine au moins de DRAC, sinon on suit l'IDM
+
+STRATEGIES["serre"] = serre
+SERRE = {"strat": "serre",
+         "a": 1.0,  # [m/s^2]}
+         "b": 1.5,
+         "v0":30.0,
+         "s0": 1.0,
+         "T": 0.8, # [s] temps inter-véhiculaire plus petit pour se suivre de près -> plus de débit
+         "delta": 4,
+         "tau_r": .5, # [m] marge de sécurité pour le plancher d'urgence
+         "seuil": 1.0} # [m/s^2] seuil de danger pour freiner au moins de DRAC

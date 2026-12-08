@@ -7,7 +7,7 @@ Lancer depuis le dossier src :  python3 banc_essai.py
 """
 import itertools
 import numpy as np
-from strategies import CHAUFFEUR, IDM
+from strategies import CHAUFFEUR, IDM, SERRE
 from circuit_template import STRATEGIES
 
 A_MAX, B_MAX, V_LIM = 3.0, 9.0, 30.0
@@ -96,8 +96,8 @@ def stable_partout(p, s_grid=np.linspace(2.5, 100, 60)):
         out.append(fv**2 - 2 * fv * fdv - 2 * fs)
     return min(out)
 
-#aide de l'ia pour m'aider à la conception de ce bloc de tests
-if __name__ == "__main__":
+def tester_chauffeur():
+
     M = manoeuvres(IDM)
     print("--- étape 1 : b") #choix de b
     for b in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5):
@@ -122,3 +122,33 @@ if __name__ == "__main__":
     for nom, p in (("IDM", IDM), ("Actuel", CHAUFFEUR), ("Proposé", propose)):
         print(f"{nom:8s} stabilité min = {stable_partout(p):+.4f}  ",
               {k: round(float(v), 2) for k, v in simuler(p, M).items()})
+
+def tester_serre():
+    """Réglage de serre : on compare les variantes du garde-fou,
+    puis on fait varier UN paramètre à la fois."""
+    M = manoeuvres(SERRE)   # manœuvres construites à partir de l'équilibre de SERRE
+
+    print("=== serre : effet du garde-fou ===")
+    variantes = {"IDM réf.":               IDM,
+                 "serre sans garde-fou":   {**SERRE, "seuil": np.inf},
+                 "serre marge fixe":       {**SERRE, "tau_r": 0.0},
+                 "serre anticipé (actuel)": SERRE}
+    for nom, p in variantes.items():
+        r = simuler(p, M)
+        print(f"{nom:24s} stabilité = {stable_partout(p):+.3f}  ",
+              {k: round(float(x), 2) for k, x in r.items()})
+
+    print("\n=== serre : un paramètre à la fois ===")
+    grille = {"tau_r": (0.0, 0.3, 0.5, 0.8, 1.0),
+              "seuil": (0.5, 1.0, 2.0),
+              "T":     (0.6, 0.8, 1.0)}
+    for k, valeurs in grille.items():
+        for x in valeurs:
+            p = {**SERRE, k: x}
+            r = simuler(p, M)
+            print(f"{k}={x}: stab={stable_partout(p):+.3f} " +
+                  " ".join(f"{a}={float(b):.2f}" for a, b in r.items()))
+
+#aide de l'ia pour m'aider à la conception de ce bloc de tests
+if __name__ == "__main__":
+    tester_serre()
