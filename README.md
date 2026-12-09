@@ -28,7 +28,15 @@ jupyter lab
 # Structure du projet
 
 
-Le code python se trouve dans le dossier src
-Le Notebook, et le rapport se trouve dans doc
+Le code python, et le notebook se trouve dans le dossier src
+
+Le rapport se trouve dans doc
+
 Les figures créer dans le notebook se trouve dans res
 
+
+
+# Figures
+
+Les scripts pour génerer les figures se trouvant dans le rapport se trouvent dans les cellules du notebook.
+Une fois les cellules executées, les figures se trouveront dans le dossier res

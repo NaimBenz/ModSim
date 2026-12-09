@@ -4,5 +4,6 @@ src/__pycache__
 src/.ipynb_checkpoints
 doc/.ipynb_checkpoints
 .venv/
-src/__pycache__/*.pyc
-.ipynb_checkpoints
+src/__pycache__/
+*.pyc
+.ipynb_checkpoints/
