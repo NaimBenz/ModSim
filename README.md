@@ -21,6 +21,14 @@ pip install jupyter
 
 Lancez le Jupyter Notebook : 
 ```bash
-Jupyter Lab
+jupyter lab
 
 ```
+
+# Structure du projet
+
+
+Le code python se trouve dans le dossier src
+Le Notebook, et le rapport se trouve dans doc
+Les figures créer dans le notebook se trouve dans res
+
