@@ -2,7 +2,8 @@
 
 import numpy as np
 import strategies
-from circuit_template import VEH_LENGTH, STRATEGIES, place_vehicles, step, gaps
+import ovd_dv
+from circuit_template import place_vehicles, step, gaps
 
 
 def init_single_lane(circuit, N, layout="uniform", seed=0, jitter=0.0):
