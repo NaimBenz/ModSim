@@ -38,7 +38,7 @@ Le code python, et le notebook se trouvent dans le dossier src
 
 Le rapport se trouve dans doc
 
-Les figures créees dans le notebook se trouvent dans res
+Les figures créées dans le notebook se trouvent dans res
 
 
 
