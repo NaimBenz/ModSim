@@ -114,13 +114,15 @@ def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4"):
 
 
 def equilibre(L,N,l,params):
-    """"retourne l'espacement entre les voitures et la vitesses des voitures à l'équilibre homogene
+    """retourne l'espacement entre les voitures et la vitesses des voitures à l'équilibre homogene
         s_e : float 
         v_e : float"""
     se = (L/N)-l
-    ve = brentq(lambda v :STRATEGIES[params["strat"]](se,v,0,params),0.0,V_LIM,()) #rappel : brentq cherche la racine entre les 2 bornes
-
-    return se,ve
+    #ve = brentq(lambda v :STRATEGIES[params["strat"]](se,v,0,params),0.0,V_LIM,()) #rappel : brentq cherche la racine entre les 2 bornes
+    f = lambda v : STRATEGIES[params["strat"]](se,v,0,params)
+    if f(0.0) <= 0.0:
+        return se,0.0
+    return se, brentq(f, 0.0, V_LIM)
 
 def s3(params : dict,algo : str ="rk4"):
     circuit = make_stadium()

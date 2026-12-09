@@ -64,9 +64,9 @@ def mean_equilibrium_distance(t, E, t_w):
 def convergence_time(t, E, eps, t_start=0.0):
     """Premier instant à partir duquel E restte < eps jusqu'a la fin.
     t_start, on regarde qu'a partir de cet instant
-    Renvoie np.inf si E encore <= eps au dernier instant -> pas de convergence"""
+    Renvoie np.inf si E encore >= eps au dernier instant -> pas de convergence"""
 
-    window = (t >= t_start)#aussi une condition sur eps ?
+    window = (t >= t_start)
     t, E = t[window], E[window]
     above = np.flatnonzero(E >= eps) # tous les indices où E >= eps
     if len(above) == 0:
