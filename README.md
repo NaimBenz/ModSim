@@ -1,5 +1,11 @@
 # ModSim Project
 
+# Matricule 
+
+000603591
+000611933
+000610577
+
 
 # Dépendances 
 
@@ -28,15 +34,15 @@ jupyter lab
 # Structure du projet
 
 
-Le code python, et le notebook se trouve dans le dossier src
+Le code python, et le notebook se trouvent dans le dossier src
 
 Le rapport se trouve dans doc
 
-Les figures créer dans le notebook se trouve dans res
+Les figures créees dans le notebook se trouvent dans res
 
 
 
 # Figures
 
-Les scripts pour génerer les figures se trouvant dans le rapport se trouvent dans les cellules du notebook.
-Une fois les cellules executées, les figures se trouveront dans le dossier res
+Les scripts pour générer les figures se trouvant dans le rapport se trouvent dans les cellules du notebook.
+Une fois les cellules exécutées, les figures se trouveront dans le dossier res

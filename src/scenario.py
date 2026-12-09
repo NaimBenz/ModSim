@@ -7,11 +7,11 @@ from scipy.stats import t as student_t
 
 
 
-def s1(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
+def s1(params : dict,N,circuit, seed = 0,algo : str ="rk4",dt=0.1):
     s0,v0 = init_single_lane(circuit,N,layout="uniform",seed=seed , jitter=1.0)
-    return simulate(s0,v0,circuit,params,algo=algo)
+    return simulate(s0,v0,circuit,params,algo=algo,dt=dt)
 
-def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
+def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4",dt=0.1):
     """ Lance autant de scenario N° 1 que de nombre de <seed> en utilisant la methode d'intégration <algo>
     """
     circuit = make_circle(230)
@@ -27,7 +27,7 @@ def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
 
     temp = {c:np.empty(n_seed) for c in crit}
     for i, seed in enumerate(seeds):
-        sim = s1(params,N,circuit,seed,algo)
+        sim = s1(params,N,circuit,seed,algo,dt)
         temp["Q"][i] = flow(sim,t_w)
         col = collision_stats(sim)
         temp["C"][i] = col["C"]
@@ -63,13 +63,13 @@ def runS1(params : dict, seeds=range(20), t_w = 300, algo="rk4"):
 
 
 
-def s2(params : dict,N,circuit, seed = 0,algo : str ="rk4"):
+def s2(params : dict,N,circuit, seed = 0,algo : str ="rk4",dt=0.1):
     s0,v0 = init_single_lane(circuit,N,layout="random",seed=seed)
-    return simulate(s0,v0,circuit,params,algo=algo)
+    return simulate(s0,v0,circuit,params,algo=algo,dt=dt)
 
 
 
-def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4"):
+def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4",dt=0.1):
     circuit = make_stadium()
     n_seed = len(seeds)
 
@@ -90,7 +90,7 @@ def runS2(params : dict, seeds=range(20), t_w = 300,algo ="rk4"):
     for N in N_values:
         temp = {c:np.empty(n_seed)for c in crit}
         for i , seed in enumerate(seeds):
-            sim = s2(params,N,circuit,seed,algo)
+            sim = s2(params,N,circuit,seed,algo,dt=dt)
             temp["Q"][i] = flow(sim,t_w) #Q
             temp["C"][i] = collision_stats(sim)["C"] #C
             temp["D_99"][i] = deceleration(sim,t_w)["D_99"] #D_99
@@ -124,7 +124,7 @@ def equilibre(L,N,l,params):
         return se,0.0
     return se, brentq(f, 0.0, V_LIM)
 
-def s3(params : dict,algo : str ="rk4"):
+def s3(params : dict,algo : str ="rk4",dt=0.1):
     circuit = make_stadium()
     N = 40
 
@@ -133,12 +133,12 @@ def s3(params : dict,algo : str ="rk4"):
     v0 = np.full(N,ve)
 
 
-    return simulate(s0,v0,circuit,params,algo=algo,perturbation=frainage_urgence)
+    return simulate(s0,v0,circuit,params,algo=algo,perturbation=frainage_urgence,dt=dt)
 
 
 
-def runS3(params: dict, t_w=200.0, t_fin_frein=203.0, eps_values=(0.1, 0.05, 0.01), algo: str = "rk4"):
-    sim = s3(params, algo)
+def runS3(params: dict, t_w=200.0, t_fin_frein=203.0, eps_values=(0.1, 0.05, 0.01), algo: str = "rk4",dt=0.1):
+    sim = s3(params, algo,dt=dt)
     col = collision_stats(sim)
     dec = deceleration(sim, t_w)
     Q = flow(sim, t_w)
